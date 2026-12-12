@@ -27,7 +27,7 @@ import { ComponentEvidence, LicenseRepository, NamedLicense } from '@cyclonedx/c
 import type normalizePackageData from "normalize-package-data";
 import type { Compilation, Module } from 'webpack'
 
-import type { PackageDescription} from './_helpers'
+import type { PackageConfigCache, PackageDescription } from './_helpers'
 import {
   getPackageConfig,
   isNonNullable,
@@ -57,6 +57,8 @@ export class Extractor {
   }
 
   generateComponents (modules: Iterable<Module>, collectEvidence: boolean, logger?: WebpackLogger): Map<string, Component> {
+    // Rebuilds must pick up changed manifests, including previously missing ones.
+    const packageConfigs: PackageConfigCache = new Map()
     const pkgs = new Map<string, Component>()
     const components = new Map<Module, Component>()
 
@@ -66,7 +68,7 @@ export class Extractor {
         logger?.debug('skipping', module)
         continue
       }
-      const pkg = getPackageConfig(module.context)
+      const pkg = getPackageConfig(module.context, packageConfigs)
       if (pkg === undefined) {
         logger?.debug('skipped package for', module.context)
         continue
