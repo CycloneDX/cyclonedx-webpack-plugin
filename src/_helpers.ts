@@ -43,10 +43,20 @@ export interface PackageDescription<PJ = any> {
 
 const PACKAGE_MANIFEST_FILENAME = 'package.json'
 
-export function getPackageConfig(path: string): PackageDescription<ValidPackageJSON> | undefined {
+export type PackageConfigCache = Map<string, PackageDescription<ValidPackageJSON> | undefined>
+
+export function getPackageConfig(path: string, cache?: PackageConfigCache): PackageDescription<ValidPackageJSON> | undefined {
   const isSubDirOfNodeModules = isSubDirectoryOfNodeModulesFolder(path)
+  const visited: string[] = []
+  let result: PackageDescription<ValidPackageJSON> | undefined = undefined
 
   while (isAbsolute(path)) {
+    // A cached undefined means the search already stopped without a usable manifest.
+    if (cache?.has(path) === true) {
+      result = cache.get(path)
+      break
+    }
+    visited.push(path)
     const pathToPackageJson = join(path, PACKAGE_MANIFEST_FILENAME)
     if (existsSync(pathToPackageJson)) {
       try {
@@ -54,24 +64,30 @@ export function getPackageConfig(path: string): PackageDescription<ValidPackageJ
         const contentOfPackageJson: NonNullable<any> = loadJsonFile(pathToPackageJson) ?? {}
         // only look for valid candidate if we are in a node_modules subdirectory
         if (!isSubDirOfNodeModules || isValidPackageJSON(contentOfPackageJson)) {
-            return {
-              path: pathToPackageJson,
-              /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expected */
-              packageJson: contentOfPackageJson
+          result = {
+            path: pathToPackageJson,
+            /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- expected */
+            packageJson: contentOfPackageJson
           }
+          break
         }
       } catch {
-        return undefined
+        break
       }
     }
 
     const nextPath = dirname(path)
     if (nextPath === path || isNodeModulesFolder(nextPath)) {
-      return undefined
+      break
     }
     path = nextPath /* eslint-disable-line  no-param-reassign -- ack */
   }
-  return undefined
+  if (cache !== undefined) {
+    for (const dir of visited) {
+      cache.set(dir, result)
+    }
+  }
+  return result
 }
 
 const NODE_MODULES_FOLDERNAME = 'node_modules'
