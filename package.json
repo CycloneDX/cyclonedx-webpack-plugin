@@ -80,7 +80,7 @@
     "normalize-package-data": "^7.0.0 || ^8.0.0",
     "packageurl-js": "^2.0.1",
     "spdx-expression-parse": "^3.0.1 || ^4.0.0",
-    "xmlbuilder2": "^3.0.2 || ^4.0.3"
+    "xmlbuilder2": "^3.0.2 || ^4.0.3 || ^5.1.1"
   },
   "optionalDependencies": {
     "ajv": "^8.12.0",
